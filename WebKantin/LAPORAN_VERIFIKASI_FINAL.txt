@@ -1,0 +1,112 @@
+# Buat file laporan lengkap
+$output = @()
+
+$output += "═══════════════════════════════════════════════════════════"
+$output += "LAPORAN VERIFIKASI FINAL E-KANTIN"
+$output += "Tanggal: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+$output += "═══════════════════════════════════════════════════════════"
+$output += ""
+
+# 1. Model Transaksi
+$output += "## FILE 1: app/Models/Transaksi.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Models\Transaksi.php -Raw
+$output += ""
+$output += ""
+
+# 2. OrderController
+$output += "## FILE 2: app/Http/Controllers/Api/OrderController.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Http\Controllers\Api\OrderController.php -Raw
+$output += ""
+$output += ""
+
+# 3. TransaksiController
+$output += "## FILE 3: app/Http/Controllers/Api/TransaksiController.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Http\Controllers\Api\TransaksiController.php -Raw
+$output += ""
+$output += ""
+
+# 4. FeedbackController API
+$output += "## FILE 4: app/Http/Controllers/Api/FeedbackController.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Http\Controllers\Api\FeedbackController.php -Raw
+$output += ""
+$output += ""
+
+# 5. Migration total_price
+$output += "## FILE 5: add_total_price_to_transaksis_table"
+$output += "─────────────────────────────────────────────────────────"
+Get-ChildItem database\migrations\*add_total_price* | ForEach-Object {
+    $output += Get-Content $_.FullName -Raw
+}
+$output += ""
+
+# 6. Model User
+$output += "## FILE 6: app/Models/User.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Models\User.php -Raw
+$output += ""
+
+# 7. Kantin & Menu Model
+$output += "## FILE 7: app/Models/Kantin.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Models\Kantin.php -Raw
+$output += ""
+
+$output += "## FILE 8: app/Models/Menu.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Models\Menu.php -Raw
+$output += ""
+
+$output += "## FILE 9: app/Models/Feedback.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Models\Feedback.php -Raw
+$output += ""
+
+# 8. Semua routes
+$output += "## FILE 10: routes/api.php (LENGKAP)"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content routes\api.php -Raw
+$output += ""
+
+# 9. KantinResource & MenuResource
+$output += "## FILE 11: app/Http/Resources/KantinResource.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Http\Resources\KantinResource.php -Raw
+$output += ""
+
+$output += "## FILE 12: app/Http/Resources/MenuResource.php"
+$output += "─────────────────────────────────────────────────────────"
+$output += Get-Content app\Http\Resources\MenuResource.php -Raw
+$output += ""
+
+# 10. Semua file migrasi (list nama)
+$output += "## FILE 13: DAFTAR SEMUA MIGRASI"
+$output += "─────────────────────────────────────────────────────────"
+Get-ChildItem database\migrations\*.php | Select-Object -ExpandProperty Name | ForEach-Object {
+    $output += $_
+}
+$output += ""
+
+# 11. ApiService.kt dari Android
+$androidPath = "C:\Users\ASUS\OneDrive\Lampiran\Documents\kelas_x_xi\TugasAkhirkelas11RPL\E-kantinGumi\app\src\main\java\com\example\ekantin"
+if (Test-Path $androidPath) {
+    $output += "## FILE 14: ApiService.kt (ANDROID)"
+    $output += "─────────────────────────────────────────────────────────"
+    $output += Get-Content "$androidPath\ApiService.kt" -Raw -ErrorAction SilentlyContinue
+    $output += ""
+    
+    $output += "## FILE 15: NetworkModule.kt (ANDROID)"
+    $output += "─────────────────────────────────────────────────────────"
+    $output += Get-Content "$androidPath\di\NetworkModule.kt" -Raw -ErrorAction SilentlyContinue
+    $output += ""
+}
+
+# Simpan ke file
+$output | Out-File -FilePath "LAPORAN_VERIFIKASI_FINAL.txt" -Encoding UTF8
+
+Write-Host ""
+Write-Host "✅ Laporan tersimpan: LAPORAN_VERIFIKASI_FINAL.txt" -ForegroundColor Green
+Write-Host "📄 Buka file ini, copy semua isinya, kirim ke saya." -ForegroundColor Yellow

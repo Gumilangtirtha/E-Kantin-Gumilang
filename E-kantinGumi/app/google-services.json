@@ -1,0 +1,69 @@
+{
+  "project_info": {
+    "project_number": "254875719370",
+    "firebase_url": "https://e-kantingumi-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "e-kantingumi",
+    "storage_bucket": "e-kantingumi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:254875719370:android:5ec455b650300355d1c633",
+        "android_client_info": {
+          "package_name": "com.example.ekantin"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "254875719370-g39373mnjoij1f31od23godk4pfeg7ou.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4rk27n4pj9adUfe0adXEvG_lBC-QaKos"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "254875719370-g39373mnjoij1f31od23godk4pfeg7ou.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:254875719370:android:c7f233bb38372419d1c633",
+        "android_client_info": {
+          "package_name": "com.gumilang.ekantin"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "254875719370-g39373mnjoij1f31od23godk4pfeg7ou.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4rk27n4pj9adUfe0adXEvG_lBC-QaKos"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "254875719370-g39373mnjoij1f31od23godk4pfeg7ou.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

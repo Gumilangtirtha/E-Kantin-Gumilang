@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Puzzle Kilat - E-Kantin</title>
+    <link rel="stylesheet" href="assets/game.css">
+    <style>
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 10px;
+            border-radius: var(--radius);
+            border: 1px solid var(--line);
+            background: rgba(0, 0, 0, 0.22);
+        }
+
+        .tile {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(28px, 11vw, 46px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: linear-gradient(160deg, rgba(124, 92, 255, 0.5), rgba(34, 211, 238, 0.35));
+            cursor: pointer;
+            transition: transform 0.14s ease, background 0.14s ease;
+        }
+
+        .tile:active {
+            transform: scale(0.95);
+        }
+
+        .tile.empty {
+            background: rgba(255, 255, 255, 0.05);
+            border-style: dashed;
+            cursor: default;
+        }
+
+        .tile.solved {
+            background: linear-gradient(160deg, rgba(61, 220, 151, 0.6), rgba(34, 211, 238, 0.45));
+        }
+
+        .meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header class="brand">
+            <div>
+                <h1>🧩 Puzzle Kilat</h1>
+                <p class="sub">Susun buah sebelum kuota habis</p>
+            </div>
+        </header>
+
+        <div class="hud">
+            <span class="chip">👛 KantinCoins: <b data-hud-coins>0</b></span>
+            <span class="chip">🎯 Sisa main: <b data-hud-plays>5/5</b></span>
+        </div>
+
+        <div class="meta">
+            <span>Langkah: <b id="movesLbl">0</b></span>
+            <span>Waktu: <b id="timeLbl">0s</b></span>
+        </div>
+
+        <div class="puzzle-grid" id="grid"></div>
+
+        <div class="row">
+            <button id="shuffleBtn" class="btn ghost">ACAK ULANG</button>
+            <button id="startBtn" class="btn primary">MULAI</button>
+        </div>
+
+        <p class="hint">Ketuk kotak di sebelah ruang kosong untuk memindahkannya.</p>
+    </div>
+
+    <script src="assets/game.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            EK.boot().hud("puzzle");
+
+            var EMOJIS = ["🍎", "🍌", "🍇", "🍓", "🍍", "🥝", "🍉", "🍊"];
+            var gridEl = document.getElementById("grid");
+            var movesLbl = document.getElementById("movesLbl");
+            var timeLbl = document.getElementById("timeLbl");
+            var startBtn = document.getElementById("startBtn");
+            var shuffleBtn = document.getElementById("shuffleBtn");
+
+            var tiles = [];      // index 0..8, nilai 1..8, 0 = kosong
+            var moves = 0;
+            var startedAt = 0;
+            var ticker = null;
+            var running = false;
+            var busy = false;
+
+            function solvedState() {
+                return [1, 2, 3, 4, 5, 6, 7, 8, 0];
+            }
+
+            function isSolved() {
+                return tiles.join(",") === solvedState().join(",");
+            }
+
+            function neighbors(index) {
+                var row = Math.floor(index / 3);
+                var col = index % 3;
+                var result = [];
+
+                if (row > 0) result.push(index - 3);
+                if (row < 2) result.push(index + 3);
+                if (col > 0) result.push(index - 1);
+                if (col < 2) result.push(index + 1);
+
+                return result;
+            }
+
+            function shuffle() {
+                tiles = solvedState();
+
+                // Acak dengan langkah legal agar selalu bisa diselesaikan.
+                for (var i = 0; i < 240; i++) {
+                    var empty = tiles.indexOf(0);
+                    var options = neighbors(empty);
+                    var pick = options[Math.floor(Math.random() * options.length)];
+
+                    tiles[empty] = tiles[pick];
+                    tiles[pick] = 0;
+                }
+
+                if (isSolved()) shuffle();
+            }
+
+            function render() {
+                gridEl.innerHTML = "";
+
+                tiles.forEach(function (value, index) {
+                    var el = document.createElement("div");
+                    el.className = "tile" + (value === 0 ? " empty" : "") + (running && isSolved() ? " solved" : "");
+                    el.textContent = value === 0 ? "" : EMOJIS[value - 1];
+                    el.dataset.index = String(index);
+
+                    el.addEventListener("click", function () {
+                        move(index);
+                    });
+
+                    gridEl.appendChild(el);
+                });
+
+                movesLbl.textContent = String(moves);
+            }
+
+            function move(index) {
+                if (!running || busy) return;
+
+                var empty = tiles.indexOf(0);
+                if (neighbors(empty).indexOf(index) === -1) return;
+
+                tiles[empty] = tiles[index];
+                tiles[index] = 0;
+                moves += 1;
+
+                EK.sfx("click");
+                render();
+
+                if (isSolved()) {
+                    finish();
+                }
+            }
+
+            async function finish() {
+                if (busy) return;
+
+                busy = true;
+                running = false;
+                clearInterval(ticker);
+
+                var seconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+
+                // Server tetap menentukan hadiah; skor/langkah hanya dikirim sebagai metadata.
+                var result = await EK.play("puzzle", {
+                    moves: moves,
+                    seconds: seconds
+                });
+
+                EK.sfx(result.success ? "win" : "lose");
+
+                EK.showResult({
+                    emoji: result.success ? "🧩" : "⏳",
+                    title: result.success ? "Puzzle selesai!" : "Belum bisa bermain",
+                    message: result.message,
+                    badge: result.success ? (moves + " langkah · " + seconds + "s") : "Coba lagi nanti",
+                    tone: result.success ? undefined : "err",
+                    onRetry: start
+                });
+
+                if (result.success) {
+                    EK.notifyAndroid(Object.assign({}, result, { moves: moves, seconds: seconds }));
+                }
+
+                EK.hud("puzzle");
+
+                var remaining = (result.data && result.data.remaining_plays) || 0;
+                startBtn.textContent = remaining > 0 ? "MAIN LAGI" : "LIMIT HABIS";
+                startBtn.disabled = remaining <= 0;
+                shuffleBtn.disabled = remaining <= 0;
+                busy = false;
+                render();
+            }
+
+            function start() {
+                if (busy) return;
+
+                shuffle();
+                moves = 0;
+                startedAt = Date.now();
+                running = true;
+                startBtn.disabled = true;
+                startBtn.textContent = "BERMAIN...";
+                render();
+
+                clearInterval(ticker);
+                ticker = setInterval(function () {
+                    if (!running) return;
+                    timeLbl.textContent = Math.round((Date.now() - startedAt) / 1000) + "s";
+                }, 400);
+            }
+
+            startBtn.addEventListener("click", start);
+            shuffleBtn.addEventListener("click", function () {
+                if (busy || !running) return;
+                shuffle();
+                render();
+                EK.sfx("click");
+            });
+
+            // Tampilan awal: papan teracak tapi belum dihitung.
+            shuffle();
+            render();
+        })();
+    </script>
+</body>
+
+</html>

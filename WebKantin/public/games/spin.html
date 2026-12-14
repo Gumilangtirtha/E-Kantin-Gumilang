@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Spin &amp; Menang - E-Kantin</title>
+    <link rel="stylesheet" href="assets/game.css">
+</head>
+
+<body>
+    <div class="app">
+        <header class="brand">
+            <div>
+                <h1>🎡 Spin &amp; Menang</h1>
+                <p class="sub">Putar roda, menangkan KantinCoins</p>
+            </div>
+        </header>
+
+        <div class="hud">
+            <span class="chip">👛 KantinCoins: <b data-hud-coins>0</b></span>
+            <span class="chip">🎯 Sisa main: <b data-hud-plays>5/5</b></span>
+        </div>
+
+        <div class="card center">
+            <div class="stage" style="background: transparent; border: 0;">
+                <canvas id="wheel" width="640" height="640" aria-label="Roda putar"></canvas>
+            </div>
+            <p class="hint mt-8">Tekan SPIN. Hadiah &amp; peluang sepenuhnya ditentukan server.</p>
+        </div>
+
+        <button id="spinBtn" class="btn primary">SPIN</button>
+    </div>
+
+    <script src="assets/game.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            EK.boot().hud("spin");
+
+            var SLICES = [
+                { label: "Zonk", kind: "zonk", coins: 0, color: "#3a3f66" },
+                { label: "100", kind: "coins", coins: 100, color: "#7c5cff" },
+                { label: "500", kind: "coins", coins: 500, color: "#22d3ee" },
+                { label: "1.000", kind: "coins", coins: 1000, color: "#ff9f43" },
+                { label: "Voucher", kind: "voucher", coins: 0, color: "#3ddc97" }
+            ];
+
+            var canvas = document.getElementById("wheel");
+            var ctx = canvas.getContext("2d");
+            var btn = document.getElementById("spinBtn");
+            var angle = 0;      // rotasi saat ini (derajat)
+            var busy = false;
+            var POINTER = 270;  // pointer di atas
+
+            function draw(rotation) {
+                var size = canvas.width;
+                var c = size / 2;
+                var r = c - 12;
+                var sweep = (Math.PI * 2) / SLICES.length;
+
+                ctx.clearRect(0, 0, size, size);
+
+                // Cincin luar.
+                ctx.beginPath();
+                ctx.arc(c, c, r + 8, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(255,255,255,0.10)";
+                ctx.fill();
+
+                SLICES.forEach(function (slice, i) {
+                    var start = (rotation * Math.PI) / 180 + i * sweep;
+                    ctx.beginPath();
+                    ctx.moveTo(c, c);
+                    ctx.arc(c, c, r, start, start + sweep);
+                    ctx.closePath();
+                    ctx.fillStyle = slice.color;
+                    ctx.fill();
+                    ctx.strokeStyle = "rgba(0,0,0,0.18)";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // Label mengorbit bersama roda.
+                    var mid = start + sweep / 2;
+                    ctx.save();
+                    ctx.translate(c + Math.cos(mid) * r * 0.62, c + Math.sin(mid) * r * 0.62);
+                    ctx.fillStyle = "#0f1226";
+                    ctx.font = "bold 28px Segoe UI, Roboto, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(slice.label, 0, 0);
+                    ctx.restore();
+                });
+
+                // Hub tengah.
+                ctx.beginPath();
+                ctx.arc(c, c, r * 0.16, 0, Math.PI * 2);
+                ctx.fillStyle = "#f5f7ff";
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(c, c, r * 0.11, 0, Math.PI * 2);
+                ctx.fillStyle = "#7c5cff";
+                ctx.fill();
+
+                // Pointer.
+                ctx.beginPath();
+                ctx.moveTo(c - 26, 4);
+                ctx.lineTo(c + 26, 4);
+                ctx.lineTo(c, 54);
+                ctx.closePath();
+                ctx.fillStyle = "#ff6b81";
+                ctx.fill();
+            }
+
+            function indexForResult(result) {
+                if (!result || result.success === false) return 0;
+                if (result.result === "voucher") return 4;
+                if (result.result !== "coins") return 0;
+
+                var amount = Number(result.amount || 0);
+                var best = 1;
+                var bestDiff = Infinity;
+
+                for (var i = 1; i <= 3; i++) {
+                    var diff = Math.abs(SLICES[i].coins - amount);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        best = i;
+                    }
+                }
+
+                return best;
+            }
+
+            function spinTo(targetIndex, durationMs) {
+                return new Promise(function (resolve) {
+                    var sweep = 360 / SLICES.length;
+                    var sliceCenter = targetIndex * sweep + sweep / 2;
+                    var desired = (POINTER - sliceCenter + 360) % 360;
+                    var current = ((angle % 360) + 360) % 360;
+                    var delta = (desired - current + 360) % 360;
+                    var from = angle;
+                    var to = angle + 360 * 5 + delta;
+                    var start = performance.now();
+
+                    function frame(now) {
+                        var t = Math.min(1, (now - start) / durationMs);
+                        angle = from + (to - from) * EK.easeOutCubic(t);
+                        draw(angle);
+
+                        if (t < 1) {
+                            requestAnimationFrame(frame);
+                        } else {
+                            angle = to;
+                            resolve();
+                        }
+                    }
+
+                    requestAnimationFrame(frame);
+                });
+            }
+
+            function setBusy(value) {
+                busy = value;
+                btn.disabled = value;
+                btn.textContent = value ? "MENGUNDI..." : "SPIN";
+            }
+
+            async function handleSpin() {
+                if (busy) return;
+
+                setBusy(true);
+                EK.sfx("click");
+
+                // Server yang menentukan hasil; roda hanya dianimasikan.
+                var result = await EK.play("spin");
+                var target = indexForResult(result);
+
+                await spinTo(target, result.success ? 3800 : 900);
+
+                if (!result.success) {
+                    EK.sfx("lose");
+                    EK.toast(result.message);
+                    EK.showResult({
+                        emoji: "⏳",
+                        title: "Belum bisa bermain",
+                        message: result.message,
+                        tone: "err"
+                    });
+                    setBusy(false);
+                    EK.hud("spin");
+                    return;
+                }
+
+                EK.sfx(result.result === "zonk" ? "lose" : "coin");
+
+                var emoji = result.result === "coins" ? "🪙" : (result.result === "voucher" ? "🎟️" : "🍀");
+                var title = result.result === "coins" ? "KantinCoins!" : (result.result === "voucher" ? "Voucher!" : "Belum beruntung");
+
+                EK.showResult({
+                    emoji: emoji,
+                    title: title,
+                    message: result.message,
+                    badge: result.result === "zonk" ? "Coba lagi besok" : "Hadiah masuk ke akun",
+                    onRetry: function () {
+                        handleSpin();
+                    }
+                });
+
+                EK.notifyAndroid(result);
+                EK.hud("spin");
+
+                var remaining = (result.data && result.data.remaining_plays) || 0;
+                btn.textContent = remaining > 0 ? "SPIN" : "LIMIT HABIS";
+                btn.disabled = remaining <= 0;
+                busy = false;
+            }
+
+            btn.addEventListener("click", handleSpin);
+            draw(angle);
+        })();
+    </script>
+</body>
+
+</html>

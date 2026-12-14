@@ -1,0 +1,6 @@
+{
+  "values": "Pembayaran pesanan #%1$d telah terkonfirmasi.",
+  "values-en": "Payment for order #%1$d has been confirmed.",
+  "values-ja": "注文 #%1$d の支払いが確認されました。",
+  "values-ar": "تم تأكيد دفع الطلب #%1$d."
+}

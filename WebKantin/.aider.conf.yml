@@ -1,0 +1,25 @@
+model: gemini/gemini-2.5-flash
+auto-commits: true
+show-diffs: true
+dark-mode: true
+stream: true
+pretty: true
+read:
+  - routes/api.php
+  - app/Http/Controllers/Api/ApiAuthController.php
+  - app/Http/Controllers/Api/CheckoutController.php
+  - app/Http/Controllers/Api/KantinController.php
+  - app/Http/Controllers/Api/MenuController.php
+  - app/Http/Controllers/Api/OrderController.php
+  - app/Http/Controllers/Api/TransaksiController.php
+  - app/Http/Controllers/Api/FeedbackController.php
+  - app/Http/Resources/KantinResource.php
+  - app/Http/Resources/MenuResource.php
+  - config/sanctum.php
+  - config/cors.php
+  - database/migrations/2026_01_20_092646_create_transaksis_table.php
+  - database/migrations/2026_02_28_000003_add_total_price_to_transaksis_table.php
+  - database/migrations/2026_02_28_000004_create_feedbacks_table.php
+  - database/migrations/2026_09_23_122959_add_avatar_to_users_table.php
+  - database/migrations/2026_09_23_133551_add_transaksi_and_kantin_to_feedbacks_table.php
+  

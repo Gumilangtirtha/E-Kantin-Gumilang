@@ -1,0 +1,8 @@
+- `[x]` Verify `AndroidManifest.xml` (Permissions & Cleartext)
+- `[x]` Update `ApiService.kt` (BASE_URL & Endpoint)
+- `[x]` Update `OrderPayload.kt` (Laravel Structure)
+- `[x]` Overhaul `CheckoutViewModel.kt` (Robust Error Handling)
+- `[x]` Overhaul `ProductCheckoutScreen.kt` (Premium M3 UI & Animations)
+- `[x]` Update `EkantinNavGraph.kt` (Navigation Injection)
+- `[x]` Update `MenuDetailScreen.kt` (Add "Buy Now" button)
+- `[x]` Final Verification

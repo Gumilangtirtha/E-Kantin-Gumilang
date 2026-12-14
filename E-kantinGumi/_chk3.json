@@ -1,0 +1,20 @@
+{
+  "checkout_payment_success_msg": {
+    "values": "Pembayaran pesanan #%1$d telah terkonfirmasi.",
+    "values-en": "Payment for order #%1$d has been confirmed.",
+    "values-ja": "注文 #%1$d の支払いが確認されました。",
+    "values-ar": "تم تأكيد دفع الطلب #%1$d."
+  },
+  "cd_add_menu": {
+    "values": "Tambah %1$s",
+    "values-en": "Add %1$s",
+    "values-ja": "%1$sを追加",
+    "values-ar": "أضف %1$s"
+  },
+  "cd_profile_photo": {
+    "values": "Foto profil %1$s",
+    "values-en": "Profile photo of %1$s",
+    "values-ja": "%1$sのプロフィール写真",
+    "values-ar": "صورة الملف الشخصي لـ %1$s"
+  }
+}

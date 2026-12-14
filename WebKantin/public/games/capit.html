@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Capit Keberuntungan - E-Kantin</title>
+    <link rel="stylesheet" href="assets/game.css">
+    <style>
+        .machine {
+            position: relative;
+            height: 330px;
+            border-radius: var(--radius);
+            border: 1px solid var(--line);
+            background: linear-gradient(180deg, rgba(34, 211, 238, 0.10), rgba(124, 92, 255, 0.18));
+            overflow: hidden;
+        }
+
+        .rail {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 6px;
+            height: 100%;
+            transform: translateX(-50%);
+            background: repeating-linear-gradient(180deg,
+                    rgba(255, 255, 255, 0.28) 0 8px,
+                    transparent 8px 16px);
+        }
+
+        .claw {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            width: 64px;
+            height: 74px;
+            margin-left: -32px;
+            transition: transform 0.75s ease-in-out;
+            will-change: transform;
+        }
+
+        .claw .rope {
+            width: 3px;
+            height: 26px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.55);
+        }
+
+        .claw .head {
+            width: 34px;
+            height: 16px;
+            margin: 0 auto;
+            border-radius: 8px;
+            background: linear-gradient(180deg, #dbe4ff, #9aa8d6);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        .claw .prong {
+            position: absolute;
+            top: 40px;
+            width: 8px;
+            height: 32px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #dbe4ff, #9aa8d6);
+            transform-origin: top center;
+            transition: transform 0.35s ease;
+        }
+
+        .claw .prong.left {
+            left: 16px;
+            transform: rotate(16deg);
+        }
+
+        .claw .prong.right {
+            right: 16px;
+            transform: rotate(-16deg);
+        }
+
+        .claw.closing .prong.left {
+            transform: rotate(-6deg);
+        }
+
+        .claw.closing .prong.right {
+            transform: rotate(6deg);
+        }
+
+        .prizes {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            padding: 0 12px 16px;
+        }
+
+        .prize {
+            font-size: 40px;
+            line-height: 1;
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .prize.grabbed {
+            transform: translateY(-190px) scale(1.15);
+        }
+
+        .prize.slip {
+            animation: slip 0.5s ease-in-out;
+        }
+
+        @keyframes slip {
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+            30% {
+                transform: rotate(18deg) translateY(10px);
+            }
+            60% {
+                transform: rotate(-14deg) translateY(4px);
+            }
+        }
+
+        .floor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 44px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.25));
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header class="brand">
+            <div>
+                <h1>🕹️ Capit Keberuntungan</h1>
+                <p class="sub">Arahkan capit, raih hadiahnya</p>
+            </div>
+        </header>
+
+        <div class="hud">
+            <span class="chip">👛 KantinCoins: <b data-hud-coins>0</b></span>
+            <span class="chip">🎯 Sisa main: <b data-hud-plays>5/5</b></span>
+        </div>
+
+        <div class="machine">
+            <div class="rail"></div>
+            <div class="claw" id="claw">
+                <div class="rope"></div>
+                <div class="head"></div>
+                <div class="prong left"></div>
+                <div class="prong right"></div>
+            </div>
+            <div class="prizes">
+                <div class="prize" data-slot="0">💰</div>
+                <div class="prize" data-slot="1">🎟️</div>
+                <div class="prize" data-slot="2">🍬</div>
+            </div>
+            <div class="floor"></div>
+        </div>
+
+        <p class="hint">Capit bergerak otomatis. Hadiah ditentukan server, bukan ketepatan klik.</p>
+
+        <div class="row">
+            <button id="clawBtn" class="btn primary">TURUNKAN CAPIT</button>
+            <button id="resetBtn" class="btn ghost" style="flex: 0 0 96px;">RESET</button>
+        </div>
+    </div>
+
+    <script src="assets/game.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            EK.boot().hud("capit");
+
+            var claw = document.getElementById("claw");
+            var btn = document.getElementById("clawBtn");
+            var resetBtn = document.getElementById("resetBtn");
+            var busy = false;
+
+            function sleep(ms) {
+                return new Promise(function (resolve) {
+                    setTimeout(resolve, ms);
+                });
+            }
+
+            function resetPrizes() {
+                document.querySelectorAll(".prize").forEach(function (el) {
+                    el.classList.remove("grabbed", "slip");
+                });
+                claw.classList.remove("closing");
+                claw.style.transform = "translateY(0)";
+            }
+
+            function slotFor(result) {
+                if (result.result === "voucher") return 1;
+                if (result.result === "coins") return 0;
+                return 2;
+            }
+
+            function animateClaw(slotIndex) {
+                return new Promise(function (resolve) {
+                    // Geser ke kolom target lalu turun, tutup, dan naik lagi.
+                    var offset = (slotIndex - 1) * 78;
+
+                    claw.style.transform = "translateX(" + offset + "px)";
+                    setTimeout(function () {
+                        claw.style.transform = "translateX(" + offset + "px) translateY(150px)";
+                        setTimeout(function () {
+                            claw.classList.add("closing");
+                            setTimeout(function () {
+                                claw.style.transform = "translateX(" + offset + "px) translateY(40px)";
+                                setTimeout(function () {
+                                    resolve();
+                                }, 500);
+                            }, 380);
+                        }, 750);
+                    }, 320);
+                });
+            }
+
+            async function play() {
+                if (busy) return;
+
+                busy = true;
+                btn.disabled = true;
+                btn.textContent = "CAPIT TURUN...";
+                resetPrizes();
+                EK.sfx("click");
+
+                var result = await EK.play("capit");
+                var slot = slotFor(result);
+                var prizeEls = document.querySelectorAll(".prize");
+
+                await animateClaw(slot);
+
+                if (!result.success) {
+                    EK.sfx("lose");
+                    EK.toast(result.message);
+                    EK.showResult({
+                        emoji: "⏳",
+                        title: "Belum bisa bermain",
+                        message: result.message,
+                        tone: "err"
+                    });
+                } else if (result.result === "zonk") {
+                    prizeEls[slot].classList.add("slip");
+                    EK.sfx("lose");
+                    EK.showResult({
+                        emoji: "🫧",
+                        title: "Gagal mencapit",
+                        message: result.message,
+                        badge: "Coba lagi besok",
+                        onRetry: play
+                    });
+                } else {
+                    prizeEls[slot].classList.add("grabbed");
+                    EK.sfx("win");
+                    EK.showResult({
+                        emoji: result.result === "voucher" ? "🎟️" : "🪙",
+                        title: result.result === "voucher" ? "Voucher didapat!" : "KantinCoins!",
+                        message: result.message,
+                        badge: "Hadiah masuk ke akun",
+                        onRetry: play
+                    });
+                }
+
+                if (result.success) {
+                    EK.notifyAndroid(result);
+                }
+
+                EK.hud("capit");
+
+                var remaining = (result.data && result.data.remaining_plays) || 0;
+                btn.textContent = remaining > 0 ? "TURUNKAN CAPIT" : "LIMIT HABIS";
+                btn.disabled = remaining <= 0 || !result.success;
+                busy = false;
+            }
+
+            btn.addEventListener("click", play);
+            resetBtn.addEventListener("click", function () {
+                if (busy) return;
+                resetPrizes();
+                EK.sfx("click");
+            });
+        })();
+    </script>
+</body>
+
+</html>

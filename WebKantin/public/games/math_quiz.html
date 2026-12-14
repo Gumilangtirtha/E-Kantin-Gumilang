@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Math Quiz - E-Kantin</title>
+    <link rel="stylesheet" href="assets/game.css">
+    <style>
+        .quiz-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .timerbar {
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+        }
+
+        .timerbar > span {
+            display: block;
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3ddc97, #ffd166, #ff6b81);
+            transform-origin: left center;
+            transition: transform 0.1s linear;
+        }
+
+        .question {
+            font-size: 40px;
+            font-weight: 800;
+            text-align: center;
+            margin: 18px 0 6px;
+            letter-spacing: 1px;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .option {
+            padding: 18px 0;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: var(--card-strong);
+            color: var(--text);
+            font-size: 22px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.15s ease;
+        }
+
+        .option:active {
+            transform: scale(0.97);
+        }
+
+        .option.correct {
+            background: rgba(61, 220, 151, 0.28);
+            border-color: rgba(61, 220, 151, 0.6);
+        }
+
+        .option.wrong {
+            background: rgba(255, 107, 129, 0.24);
+            border-color: rgba(255, 107, 129, 0.55);
+        }
+
+        .option[disabled] {
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header class="brand">
+            <div>
+                <h1>🧮 Math Quiz</h1>
+                <p class="sub">Jawab cepat, skor makin tinggi</p>
+            </div>
+        </header>
+
+        <div class="hud">
+            <span class="chip">👛 KantinCoins: <b data-hud-coins>0</b></span>
+            <span class="chip">🎯 Sisa main: <b data-hud-plays>5/5</b></span>
+        </div>
+
+        <div class="card">
+            <div class="quiz-head">
+                <span>Soal <b id="qIndex">1</b>/<b id="qTotal">5</b></span>
+                <span>Skor <b id="qScore">0</b></span>
+            </div>
+            <div class="timerbar mt-8"><span id="timerFill"></span></div>
+
+            <div class="question" id="question">-</div>
+
+            <div class="options" id="options"></div>
+        </div>
+
+        <button id="startBtn" class="btn primary">MULAI</button>
+        <p class="hint">Jawaban benar lebih cepat = bonus skor lebih besar.</p>
+    </div>
+
+    <script src="assets/game.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            EK.boot().hud("math_quiz");
+
+            var TOTAL = 5;
+            var LIMIT_MS = 8000;
+
+            var questionEl = document.getElementById("question");
+            var optionsEl = document.getElementById("options");
+            var qIndexEl = document.getElementById("qIndex");
+            var qScoreEl = document.getElementById("qScore");
+            var timerFill = document.getElementById("timerFill");
+            var startBtn = document.getElementById("startBtn");
+
+            document.getElementById("qTotal").textContent = String(TOTAL);
+
+            var state = {
+                index: 0,
+                score: 0,
+                correct: 0,
+                current: null,
+                locked: true,
+                endsAt: 0,
+                timer: null,
+                busy: false
+            };
+
+            function shuffle(list) {
+                for (var i = list.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var tmp = list[i];
+                    list[i] = list[j];
+                    list[j] = tmp;
+                }
+                return list;
+            }
+
+            function makeQuestion() {
+                var level = state.index;
+                var a = Math.floor(Math.random() * (8 + level * 4)) + 2;
+                var b = Math.floor(Math.random() * (8 + level * 3)) + 1;
+                var op = level % 3 === 2 ? "×" : (level % 3 === 1 ? "−" : "+");
+                var answer = op === "+" ? a + b : (op === "−" ? a - b : a * b);
+
+                var options = [answer];
+                while (options.length < 4) {
+                    var delta = Math.floor(Math.random() * 12) + 1;
+                    var candidate = Math.random() > 0.5 ? answer + delta : answer - delta;
+                    if (candidate !== answer && options.indexOf(candidate) === -1) {
+                        options.push(candidate);
+                    }
+                }
+
+                return { text: a + " " + op + " " + b + " = ?", answer: answer, options: shuffle(options) };
+            }
+
+            function renderQuestion() {
+                state.current = makeQuestion();
+                questionEl.textContent = state.current.text;
+                optionsEl.innerHTML = "";
+
+                state.current.options.forEach(function (value) {
+                    var btn = document.createElement("button");
+                    btn.className = "option";
+                    btn.textContent = value;
+                    btn.addEventListener("click", function () {
+                        answer(value, btn);
+                    });
+                    optionsEl.appendChild(btn);
+                });
+
+                qIndexEl.textContent = String(state.index + 1);
+                state.locked = false;
+                state.endsAt = performance.now() + LIMIT_MS;
+                timerFill.style.transform = "scaleX(1)";
+
+                clearInterval(state.timer);
+                state.timer = setInterval(function () {
+                    var left = state.endsAt - performance.now();
+
+                    if (left <= 0) {
+                        answer(null, null);
+                        return;
+                    }
+
+                    timerFill.style.transform = "scaleX(" + (left / LIMIT_MS) + ")";
+                }, 80);
+            }
+
+            function lockOptions() {
+                state.locked = true;
+                clearInterval(state.timer);
+
+                Array.prototype.forEach.call(optionsEl.children, function (btn) {
+                    btn.disabled = true;
+
+                    if (Number(btn.textContent) === state.current.answer) {
+                        btn.classList.add("correct");
+                    }
+                });
+            }
+
+            function answer(value, btn) {
+                if (state.locked) return;
+
+                lockOptions();
+
+                if (value !== null && Number(value) === state.current.answer) {
+                    var left = Math.max(0, state.endsAt - performance.now());
+                    var speedBonus = Math.round((left / LIMIT_MS) * 10);
+
+                    state.score += 10 + speedBonus;
+                    state.correct += 1;
+                    qScoreEl.textContent = String(state.score);
+                    EK.sfx("coin");
+                } else {
+                    if (btn) btn.classList.add("wrong");
+                    EK.sfx("lose");
+                }
+
+                setTimeout(function () {
+                    state.index += 1;
+
+                    if (state.index >= TOTAL) {
+                        finish();
+                    } else {
+                        renderQuestion();
+                    }
+                }, 620);
+            }
+
+            async function finish() {
+                if (state.busy) return;
+
+                state.busy = true;
+                startBtn.disabled = true;
+                startBtn.textContent = "MENGHITUNG SKOR...";
+
+                var result = await EK.play("math_quiz", {
+                    score: state.score,
+                    correct: state.correct,
+                    total: TOTAL
+                });
+
+                EK.sfx(result.success ? "win" : "lose");
+
+                EK.showResult({
+                    emoji: result.success ? "🧠" : "⏳",
+                    title: "Skor " + state.score,
+                    message: result.message + " (" + state.correct + "/" + TOTAL + " benar)",
+                    badge: result.success ? "Hadiah dari server" : "Coba lagi nanti",
+                    tone: result.success ? undefined : "err",
+                    onRetry: start
+                });
+
+                if (result.success) {
+                    EK.notifyAndroid(result);
+                }
+
+                EK.hud("math_quiz");
+
+                var remaining = (result.data && result.data.remaining_plays) || 0;
+                startBtn.textContent = remaining > 0 ? "MAIN LAGI" : "LIMIT HABIS";
+                startBtn.disabled = remaining <= 0;
+                state.busy = false;
+            }
+
+            function start() {
+                if (state.busy) return;
+
+                state.index = 0;
+                state.score = 0;
+                state.correct = 0;
+                qScoreEl.textContent = "0";
+                startBtn.disabled = true;
+                startBtn.textContent = "BERMAIN...";
+                EK.sfx("click");
+                renderQuestion();
+            }
+
+            startBtn.addEventListener("click", start);
+        })();
+    </script>
+</body>
+
+</html>

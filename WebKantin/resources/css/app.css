@@ -1,0 +1,660 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ══════════════════════════════════════════════════════════════════════
+   E-KANTIN DESIGN SYSTEM — "EMERALD LUXE" (foundation layer)
+   Deep Teal + Champagne Gold · soft-3D elevation · radius 16/20px
+   Semua kelas di sini BERADDITIF (prefix `ds-`), tidak menimpa kelas
+   inline lama di layout sehingga tampilan yang sudah ada tetap aman.
+   ══════════════════════════════════════════════════════════════════════ */
+
+@layer base {
+    :root {
+        --brand-900: #0f172a;
+        --brand-700: #1d4ed8;
+        --brand-600: #2563eb;
+        --brand-500: #3b82f6;
+        --brand-300: #93c5fd;
+        --gold-500: #c69e2e;
+        --gold-300: #e8cb74;
+        --surface-50: #f8fafc;
+        --surface-900: #0f172a;
+
+        /* ── Soft-3D elevation (LIGHT) ─────────────────────────────────
+           Bayangan hangat kehijauan, tipis & lembut — bukan abu kotor.
+           Dipakai oleh token Tailwind `shadow-soft*` di tailwind.config.js,
+           jadi mode gelap/terang berganti OTOMATIS tanpa class `dark:`. */
+        --elev-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+        --elev-sm: 0 2px 6px -1px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+        --elev: 0 8px 24px -12px rgba(15, 23, 42, 0.18), 0 2px 6px -2px rgba(15, 23, 42, 0.08);
+        --elev-md: 0 14px 32px -16px rgba(15, 23, 42, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.1);
+        --elev-lg: 0 24px 48px -24px rgba(15, 23, 42, 0.28), 0 8px 18px -8px rgba(15, 23, 42, 0.12);
+        --elev-xl: 0 36px 64px -32px rgba(15, 23, 42, 0.32), 0 12px 24px -12px rgba(15, 23, 42, 0.14);
+        --elev-3d: inset 0 1px 0 rgba(255, 255, 255, 0.65), inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+            0 12px 28px -14px rgba(15, 23, 42, 0.3), 0 3px 8px -4px rgba(15, 23, 42, 0.12);
+        --inset-hair: inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+
+        /* Permukaan & garis (dipakai .ds-* bila perlu nilai mentah) */
+        --ds-surface: #ffffff;
+        --ds-surface-sunken: #f6f8f7;
+        --ds-hairline: rgba(15, 23, 42, 0.08);
+        --ds-glow: rgba(37, 99, 235, 0.18);
+    }
+
+    /* ── Soft-3D elevation (DARK) ───────────────────────────────────
+       Di latar gelap bayangan harus LEBIH PEKAT + sedikit lebih lebar,
+       dan hairline atas jadi terang supaya kartu terasa "mengambang". */
+    .dark {
+        --elev-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+        --elev-sm: 0 2px 8px -1px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
+        --elev: 0 10px 26px -12px rgba(0, 0, 0, 0.7), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+        --elev-md: 0 16px 36px -16px rgba(0, 0, 0, 0.78), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+        --elev-lg: 0 28px 56px -24px rgba(0, 0, 0, 0.85), 0 8px 20px -8px rgba(0, 0, 0, 0.55);
+        --elev-xl: 0 40px 72px -32px rgba(0, 0, 0, 0.9), 0 12px 26px -12px rgba(0, 0, 0, 0.6);
+        --elev-3d: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+            0 16px 36px -18px rgba(0, 0, 0, 0.85), 0 4px 10px -6px rgba(0, 0, 0, 0.7);
+        --inset-hair: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+        --ds-surface: #101b19;
+        --ds-surface-sunken: #0b1513;
+        --ds-hairline: rgba(255, 255, 255, 0.08);
+        --ds-glow: rgba(99, 216, 194, 0.22);
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-rendering: optimizeLegibility;
+        @apply bg-surface-50;
+    }
+
+    html.dark {
+        @apply bg-surface-950;
+        color-scheme: dark; /* form control native ikut gelap */
+    }
+
+    body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        @apply bg-surface-50 text-surface-900;
+    }
+
+    .dark body {
+        @apply bg-surface-950 text-surface-100;
+    }
+
+    /* Hormati preferensi pengguna yang tidak suka animasi */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    ::selection {
+        background-color: var(--brand-300);
+        color: var(--brand-900);
+    }
+
+    /* Fokus yang jelas & konsisten (aksesibilitas) */
+    :focus-visible {
+        outline: 2px solid var(--brand-500);
+        outline-offset: 2px;
+    }
+
+    /* Scrollbar premium, tipis, tidak mengganggu */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(124, 140, 136, 0.55) transparent;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background-color: rgba(124, 140, 136, 0.45);
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: rgba(37, 99, 235, 0.65);
+        background-clip: content-box;
+    }
+}
+
+@layer components {
+    /* ── Card ─────────────────────────────────────────────────────── */
+    .ds-card {
+        @apply rounded-card border border-surface-200/90 bg-white shadow-soft;
+    }
+
+    .dark .ds-card {
+        @apply border-surface-800 bg-surface-900 shadow-soft-3d-dark;
+    }
+
+    .ds-card-hover {
+        @apply transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-soft-lg;
+    }
+
+    .ds-card-pad {
+        @apply p-5 sm:p-6;
+    }
+
+    /* Kartu "soft-3D" untuk statistik / summary */
+    .ds-stat {
+        @apply relative overflow-hidden rounded-card border border-surface-200/80 bg-white p-5 shadow-soft-3d;
+    }
+
+    .dark .ds-stat {
+        @apply border-surface-800 bg-surface-900 shadow-soft-3d-dark;
+    }
+
+    .ds-stat::after {
+        content: '';
+        @apply pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent;
+    }
+
+    .dark .ds-stat::after {
+        @apply via-white/10;
+    }
+
+    /* ── Button ───────────────────────────────────────────────────── */
+    .ds-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-btn border border-transparent px-4 py-2.5
+               text-sm font-semibold leading-none transition-all duration-200
+               focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/25
+               disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .ds-btn-primary {
+        @apply ds-btn bg-primary-700 text-white shadow-soft-3d hover:-translate-y-px hover:bg-primary-800 hover:shadow-soft-lg;
+    }
+
+    .ds-btn-gold {
+        @apply ds-btn bg-secondary-500 text-primary-950 shadow-soft-3d hover:-translate-y-px hover:bg-secondary-400 hover:shadow-glow-gold;
+    }
+
+    .ds-btn-outline {
+        @apply ds-btn border-primary-200 bg-white text-primary-800 shadow-soft-xs hover:border-primary-300 hover:bg-primary-50;
+    }
+
+    .dark .ds-btn-outline {
+        @apply border-surface-700 bg-surface-900 text-primary-200 hover:border-primary-700 hover:bg-surface-800;
+    }
+
+    .ds-btn-ghost {
+        @apply ds-btn text-surface-600 hover:bg-surface-100 hover:text-surface-900;
+    }
+
+    .dark .ds-btn-ghost {
+        @apply text-surface-300 hover:bg-surface-800 hover:text-white;
+    }
+
+    .ds-btn-danger {
+        @apply ds-btn bg-danger text-white shadow-soft hover:-translate-y-px hover:brightness-110;
+    }
+
+    /* Tombol semantik: hijau untuk aksi positif (verifikasi/lunas/selesai) */
+    .ds-btn-success {
+        @apply ds-btn bg-emerald-700 text-white shadow-soft
+               hover:-translate-y-px hover:bg-emerald-800 hover:shadow-soft-md;
+    }
+
+    .dark .ds-btn-success {
+        @apply bg-emerald-500 text-emerald-950 hover:bg-emerald-400;
+    }
+
+    .ds-btn-warning {
+        @apply ds-btn bg-amber-500 text-amber-950 shadow-soft hover:-translate-y-px hover:bg-amber-400;
+    }
+
+    .ds-btn-neutral {
+        @apply ds-btn border-gray-300 bg-white text-gray-700 shadow-soft-xs hover:bg-gray-50;
+    }
+
+    .dark .ds-btn-neutral {
+        @apply border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700;
+    }
+
+    .ds-btn-indigo {
+        @apply ds-btn bg-indigo-600 text-white shadow-soft hover:-translate-y-px hover:bg-indigo-700;
+    }
+
+    .ds-btn-sky {
+        @apply ds-btn bg-sky-600 text-white shadow-soft hover:-translate-y-px hover:bg-sky-700;
+    }
+
+    /* Ukuran kecil khusus tombol di dalam tabel */
+    .ds-btn-xs {
+        @apply min-w-max rounded-lg px-3 py-2 text-xs;
+    }
+
+    /* ── Form ───────────────────────────────────────────────────────
+       Satu resep untuk SEMUA input di area admin:
+         bg-white dark:bg-slate-800 · text-gray-900 dark:text-white
+         border-gray-300 dark:border-slate-700 · focus:ring-primary
+       Kelas lama (`admin-form-input`, `input-anime`) dipertahankan sebagai
+       alias agar form yang sudah ada ikut rapi tanpa diubah markup-nya. */
+    .ds-label {
+        @apply mb-1.5 block text-sm font-semibold text-gray-700;
+    }
+
+    .dark .ds-label {
+        @apply text-slate-200;
+    }
+
+    .ds-field,
+    .admin-form-input,
+    .input-anime {
+        @apply block w-full rounded-field border border-gray-300 bg-white px-3.5 py-2.5 text-sm
+               text-gray-900 shadow-soft-xs transition-colors duration-200 placeholder:text-gray-400
+               focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-500/20
+               disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500;
+    }
+
+    .dark .ds-field,
+    .dark .admin-form-input,
+    .dark .input-anime {
+        @apply border-slate-700 bg-slate-800 text-white placeholder:text-slate-500
+               focus:border-primary-400 focus:ring-primary-400/25
+               disabled:bg-slate-900 disabled:text-slate-500;
+    }
+
+    /* Select: chevron yang terbaca di dua mode */
+    select.ds-field,
+    select.admin-form-input {
+        @apply cursor-pointer appearance-none bg-no-repeat pr-9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%235F6E6A' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+        background-position: right 0.75rem center;
+        background-size: 1rem 1rem;
+    }
+
+    .dark select.ds-field,
+    .dark select.admin-form-input {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23B3C3BF' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+    }
+
+    /* Ikon date/time picker native ikut terang di dark mode */
+    .dark input[type='date']::-webkit-calendar-picker-indicator,
+    .dark input[type='time']::-webkit-calendar-picker-indicator {
+        filter: invert(0.85);
+    }
+
+    .ds-help {
+        @apply mt-1.5 text-xs text-gray-500;
+    }
+
+    .dark .ds-help {
+        @apply text-slate-400;
+    }
+
+    .ds-error {
+        @apply mt-1.5 text-xs font-medium text-danger;
+    }
+
+    .dark .ds-error {
+        @apply text-danger-dark;
+    }
+
+    /* ── Badge / Chip ─────────────────────────────────────────────── */
+    .ds-badge {
+        @apply inline-flex items-center gap-1.5 rounded-pill border border-transparent
+               px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide;
+    }
+
+    .ds-badge-primary {
+        @apply ds-badge bg-primary-50 text-primary-800 ring-1 ring-inset ring-primary-200;
+    }
+
+    .ds-badge-gold {
+        @apply ds-badge bg-secondary-50 text-secondary-800 ring-1 ring-inset ring-secondary-200;
+    }
+
+    .ds-badge-muted {
+        @apply ds-badge bg-surface-100 text-surface-600 ring-1 ring-inset ring-surface-200;
+    }
+
+    .dark .ds-badge-primary {
+        @apply bg-primary-900/40 text-primary-200 ring-primary-800;
+    }
+
+    .dark .ds-badge-gold {
+        @apply bg-secondary-900/40 text-secondary-200 ring-secondary-800;
+    }
+
+    .dark .ds-badge-muted {
+        @apply bg-surface-800 text-surface-300 ring-surface-700;
+    }
+
+    /* ── Badge status: semantik pasti (hijau=lunas/selesai, merah=belum/ditolak) ── */
+    .ds-badge-success,
+    .ds-badge-emerald {
+        @apply ds-badge bg-emerald-100 text-emerald-800 ring-emerald-200;
+    }
+
+    .dark .ds-badge-success,
+    .dark .ds-badge-emerald {
+        @apply bg-emerald-900/30 text-emerald-300 ring-emerald-800/60;
+    }
+
+    .ds-badge-danger,
+    .ds-badge-rose {
+        @apply ds-badge bg-rose-100 text-rose-800 ring-rose-200;
+    }
+
+    .dark .ds-badge-danger,
+    .dark .ds-badge-rose {
+        @apply bg-rose-900/30 text-rose-300 ring-rose-800/60;
+    }
+
+    .ds-badge-warning,
+    .ds-badge-amber {
+        @apply ds-badge bg-amber-100 text-amber-800 ring-amber-200;
+    }
+
+    .dark .ds-badge-warning,
+    .dark .ds-badge-amber {
+        @apply bg-amber-900/30 text-amber-300 ring-amber-800/60;
+    }
+
+    .ds-badge-info,
+    .ds-badge-blue {
+        @apply ds-badge bg-blue-100 text-blue-800 ring-blue-200;
+    }
+
+    .dark .ds-badge-info,
+    .dark .ds-badge-blue {
+        @apply bg-blue-900/30 text-blue-300 ring-blue-800/60;
+    }
+
+    .ds-badge-indigo {
+        @apply ds-badge bg-indigo-100 text-indigo-800 ring-indigo-200;
+    }
+
+    .dark .ds-badge-indigo {
+        @apply bg-indigo-900/30 text-indigo-300 ring-indigo-800/60;
+    }
+
+    .ds-badge-sky {
+        @apply ds-badge bg-sky-100 text-sky-800 ring-sky-200;
+    }
+
+    .dark .ds-badge-sky {
+        @apply bg-sky-900/30 text-sky-300 ring-sky-800/60;
+    }
+
+    .ds-badge-violet {
+        @apply ds-badge bg-violet-100 text-violet-800 ring-violet-200;
+    }
+
+    .dark .ds-badge-violet {
+        @apply bg-violet-900/30 text-violet-300 ring-violet-800/60;
+    }
+
+    .ds-badge-teal {
+        @apply ds-badge bg-teal-100 text-teal-800 ring-teal-200;
+    }
+
+    .dark .ds-badge-teal {
+        @apply bg-teal-900/30 text-teal-300 ring-teal-800/60;
+    }
+
+    .ds-badge-slate {
+        @apply ds-badge bg-slate-100 text-slate-700 ring-slate-200;
+    }
+
+    .dark .ds-badge-slate {
+        @apply bg-slate-800 text-slate-300 ring-slate-700;
+    }
+
+    /* ── Tabel: tanpa bingkai kaku, fokus pada baris & hover ───────── */
+    .ds-table {
+        @apply w-full border-collapse text-sm;
+    }
+
+    .ds-table thead th {
+        @apply whitespace-nowrap border-b border-gray-200 bg-gray-50 px-4 py-3.5 text-left text-[11px]
+               font-bold uppercase tracking-wider text-gray-500;
+    }
+
+    .dark .ds-table thead th {
+        @apply border-slate-700 bg-slate-800/60 text-slate-400;
+    }
+
+    .ds-table tbody td {
+        @apply px-4 py-3.5 align-middle text-gray-700;
+    }
+
+    .dark .ds-table tbody td {
+        @apply text-slate-200;
+    }
+
+    .ds-table tbody tr {
+        @apply transition-colors duration-150 hover:bg-gray-50;
+    }
+
+    .dark .ds-table tbody tr:hover {
+        @apply bg-slate-800/50;
+    }
+
+    .ds-table tbody tr + tr td {
+        @apply border-t border-gray-200;
+    }
+
+    .dark .ds-table tbody tr + tr td {
+        @apply border-slate-700;
+    }
+
+    /* ── Topbar (glassmorphism saat scroll) ───────────────────────── */
+    .ds-topbar {
+        @apply sticky top-0 z-30 w-full border-b border-gray-200/70 bg-white/80 backdrop-blur-md
+               transition-all duration-300 ease-luxe;
+    }
+
+    .dark .ds-topbar {
+        @apply border-slate-800/70 bg-slate-900/80;
+    }
+
+    .ds-topbar.is-scrolled {
+        @apply border-gray-200 bg-white/90 shadow-soft-sm backdrop-blur-xl;
+    }
+
+    .dark .ds-topbar.is-scrolled {
+        @apply border-slate-800 bg-slate-900/90;
+    }
+
+    .ds-topbar-icon {
+        @apply inline-flex h-10 w-10 items-center justify-center rounded-btn border border-surface-200
+               bg-white text-surface-500 transition-all duration-200 hover:-translate-y-px
+               hover:border-primary-200 hover:text-primary-700 hover:shadow-soft-sm;
+    }
+
+    .dark .ds-topbar-icon {
+        @apply border-surface-700 bg-surface-900 text-surface-300 hover:border-primary-700 hover:text-primary-300;
+    }
+
+    /* ── Misc ─────────────────────────────────────────────────────── */
+    .ds-divider {
+        @apply my-5 h-px w-full bg-gradient-to-r from-transparent via-surface-200 to-transparent;
+    }
+
+    .dark .ds-divider {
+        @apply via-surface-800;
+    }
+
+    .ds-section-title {
+        @apply text-base font-bold tracking-tight text-surface-900;
+    }
+
+    .dark .ds-section-title {
+        @apply text-white;
+    }
+
+    .ds-empty {
+        @apply flex flex-col items-center justify-center gap-3 rounded-card border border-dashed
+               border-surface-300 bg-surface-50 px-6 py-12 text-center;
+    }
+
+    .dark .ds-empty {
+        @apply border-surface-700 bg-surface-900/60;
+    }
+
+    /* ── Soft-3D surface (kartu premium dengan hairline) ────────────── */
+    .ds-surface-3d {
+        @apply relative rounded-card border border-surface-200/80 bg-white shadow-soft-3d;
+    }
+
+    .dark .ds-surface-3d {
+        @apply border-surface-800 bg-surface-900;
+    }
+
+    /* Tombol ikon persegi (aksi tabel, toolbar) */
+    .ds-icon-btn {
+        @apply inline-flex h-9 w-9 items-center justify-center rounded-btn border border-surface-200
+               bg-white text-surface-500 shadow-soft-xs transition-all duration-200
+               hover:-translate-y-px hover:border-primary-200 hover:text-primary-700 hover:shadow-soft-sm
+               focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/25;
+    }
+
+    .dark .ds-icon-btn {
+        @apply border-surface-700 bg-surface-900 text-surface-300
+               hover:border-primary-700 hover:text-primary-300;
+    }
+
+    /* Skeleton loading yang halus (tanpa harus mengubah logika) */
+    .ds-skeleton {
+        @apply animate-shimmer rounded-field bg-surface-200/70;
+        background-image: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.55) 50%,
+            transparent 100%
+        );
+        background-size: 200% 100%;
+    }
+
+    .dark .ds-skeleton {
+        @apply bg-surface-800/70;
+        background-image: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.06) 50%,
+            transparent 100%
+        );
+    }
+}
+
+@layer utilities {
+    /* Teks gradient brand untuk heading hero */
+    .text-brand-gradient {
+        background-image: linear-gradient(120deg, #1d4ed8 0%, #3b82f6 55%, #64748b 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .dark .text-brand-gradient {
+        background-image: linear-gradient(120deg, #93c5fd 0%, #bfdbfe 100%);
+    }
+
+    /* Latar mesh halus untuk hero / header premium */
+    .surface-mesh {
+        background-image: radial-gradient(at 12% 8%, rgba(37, 99, 235, 0.10) 0px, transparent 55%),
+            radial-gradient(at 88% 0%, rgba(148, 163, 184, 0.16) 0px, transparent 50%),
+            radial-gradient(at 70% 92%, rgba(30, 64, 175, 0.10) 0px, transparent 55%);
+    }
+
+    /* Garis hairline atas untuk kesan "kaca" pada kartu gelap */
+    .hairline-top {
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-dark {
+        background-color: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   FASE 14 — TRANSISI TEMA HALUS (Light ⇄ Dark)
+
+   Aturan: PALET WARNA, LAYOUT, DAN KOMPONEN TIDAK DIUBAH.
+   Blok ini murni menambahkan animasi transisi saat tema berganti.
+
+   Kenapa `html.theme-transition` (bukan `*` permanen)?
+   Transisi permanen pada SEMUA elemen membuat hover tabel/ tombol jadi
+   lambat 400 ms dan bisa memicu animasi tak diinginkan saat first paint.
+   Kelas ini dipasang JavaScript selama ±450 ms saat toggle ditekan, jadi
+   efeknya tepat: warna seluruh halaman "meleleh" halus saat tema berganti.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+html.theme-transition,
+html.theme-transition body,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow;
+    transition-duration: 400ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Latar halaman selalu ikut halus, sekalipun toggle terjadi di luar helper. */
+html {
+    transition: background-color 400ms cubic-bezier(0.4, 0, 0.2, 1),
+                color 400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── View Transitions API (Chrome/Edge/Android 12+): cross-fade + scale ── */
+@keyframes ek-theme-out {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(1.02); }
+}
+
+@keyframes ek-theme-in {
+    from { opacity: 0; transform: scale(0.98); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@supports (view-transition-name: root) {
+    ::view-transition-old(root) {
+        animation: ek-theme-out 400ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    ::view-transition-new(root) {
+        animation: ek-theme-in 400ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    ::view-transition-group(root) {
+        animation-duration: 400ms;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
+/* ── Aksesibilitas: hormati preferensi "kurangi gerakan" ── */
+@media (prefers-reduced-motion: reduce) {
+    html.theme-transition,
+    html.theme-transition body,
+    html.theme-transition *,
+    html.theme-transition *::before,
+    html.theme-transition *::after {
+        transition-duration: 1ms !important;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 1ms !important;
+    }
+}

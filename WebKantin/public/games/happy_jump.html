@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Happy Jump - E-Kantin</title>
+    <link rel="stylesheet" href="assets/game.css">
+    <style>
+        .stage canvas {
+            max-height: 62vh;
+        }
+
+        .jump-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .jump-actions button {
+            flex: 1;
+            padding: 18px 0;
+            font-size: 22px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: var(--card-strong);
+            color: var(--text);
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .jump-actions button:active {
+            transform: scale(0.96);
+            background: rgba(124, 92, 255, 0.35);
+        }
+
+        .scorebar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header class="brand">
+            <div>
+                <h1>🐤 Happy Jump</h1>
+                <p class="sub">Lompat setinggi mungkin</p>
+            </div>
+        </header>
+
+        <div class="hud">
+            <span class="chip">👛 KantinCoins: <b data-hud-coins>0</b></span>
+            <span class="chip">🎯 Sisa main: <b data-hud-plays>5/5</b></span>
+        </div>
+
+        <div class="scorebar">
+            <span>Skor: <b id="scoreLbl">0</b></span>
+            <span>Tertinggi: <b id="bestLbl">0</b></span>
+        </div>
+
+        <div class="stage">
+            <canvas id="game" width="360" height="560"></canvas>
+        </div>
+
+        <div class="jump-actions">
+            <button id="leftBtn" aria-label="Kiri">◀</button>
+            <button id="rightBtn" aria-label="Kanan">▶</button>
+        </div>
+
+        <p class="hint">Tahan tombol kiri/kanan untuk bergerak. Hadiah ditentukan server.</p>
+    </div>
+
+    <script src="assets/game.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            EK.boot().hud("happy_jump");
+
+            var canvas = document.getElementById("game");
+            var ctx = canvas.getContext("2d");
+            var scoreLbl = document.getElementById("scoreLbl");
+            var bestLbl = document.getElementById("bestLbl");
+
+            var W = canvas.width;
+            var H = canvas.height;
+            var GRAVITY = 0.5;
+            var JUMP = -12.4;
+            var MOVE = 0.62;
+            var MAX_VX = 6.6;
+
+            var player = null;
+            var platforms = [];
+            var keys = { left: false, right: false };
+            var running = false;
+            var busy = false;
+            var scroll = 0;
+            var best = Number(localStorage.getItem("ekantin_jump_best") || 0);
+
+            bestLbl.textContent = best;
+
+            function reset() {
+                player = { x: W / 2, y: H - 140, w: 30, h: 34, vx: 0, vy: JUMP };
+                platforms = [];
+                scroll = 0;
+                scoreLbl.textContent = "0";
+
+                // Lantai awal.
+                platforms.push({ x: W / 2 - 50, y: H - 80, w: 100 });
+                for (var i = 1; i < 9; i++) {
+                    addPlatform(H - 80 - i * 72);
+                }
+            }
+
+            function addPlatform(minY) {
+                var width = Math.max(52, 96 - Math.floor(scroll / 1400) * 6);
+                var x = Math.random() * (W - width - 24) + 12;
+                var y = minY !== undefined ? minY : -40;
+
+                if (y === -40) {
+                    var highest = platforms.reduce(function (min, p) {
+                        return Math.min(min, p.y);
+                    }, H);
+                    y = highest - (58 + Math.random() * 46);
+                }
+
+                platforms.push({ x: x, y: y, w: width });
+            }
+
+            function score() {
+                return Math.floor(scroll / 12);
+            }
+
+            function step() {
+                if (!running) return;
+
+                // Fisika horizontal.
+                if (keys.left) player.vx -= MOVE;
+                if (keys.right) player.vx += MOVE;
+                player.vx = Math.max(-MAX_VX, Math.min(MAX_VX, player.vx * 0.94));
+                player.x += player.vx;
+
+                if (player.x < -20) player.x = W + 20;
+                if (player.x > W + 20) player.x = -20;
+
+                // Fisika vertikal.
+                var previousBottom = player.y + player.h / 2;
+                player.vy += GRAVITY;
+                player.y += player.vy;
+                var bottom = player.y + player.h / 2;
+
+                // Pijakan hanya saat jatuh.
+                if (player.vy > 0) {
+                    for (var i = 0; i < platforms.length; i++) {
+                        var p = platforms[i];
+                        var withinX = player.x + player.w / 2 > p.x && player.x - player.w / 2 < p.x + p.w;
+
+                        if (withinX && previousBottom <= p.y && bottom >= p.y) {
+                            player.vy = JUMP;
+                            player.y = p.y - player.h / 2;
+                            EK.sfx("click");
+                            break;
+                        }
+                    }
+                }
+
+                // Kamera mengikuti saat naik.
+                if (player.y < H * 0.42) {
+                    var dy = H * 0.42 - player.y;
+                    player.y = H * 0.42;
+                    scroll += dy;
+
+                    platforms.forEach(function (p) {
+                        p.y += dy;
+                    });
+                }
+
+                // Daur ulang platform.
+                platforms = platforms.filter(function (p) {
+                    return p.y < H + 60;
+                });
+
+                while (platforms.length < 9) {
+                    addPlatform();
+                }
+
+                scoreLbl.textContent = score();
+
+                // Jatuh melewati layar = game over.
+                if (player.y - player.h / 2 > H + 30) {
+                    finish();
+                    return;
+                }
+            }
+
+            function render() {
+                var grad = ctx.createLinearGradient(0, 0, 0, H);
+                grad.addColorStop(0, "#151a38");
+                grad.addColorStop(1, "#0b0e20");
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, H);
+
+                platforms.forEach(function (p) {
+                    ctx.beginPath();
+                    var r = 10;
+                    var x = p.x;
+                    var y = p.y;
+                    var w = p.w;
+                    var h = 12;
+                    ctx.moveTo(x + r, y);
+                    ctx.lineTo(x + w - r, y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                    ctx.lineTo(x + w, y + h - r);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                    ctx.lineTo(x + r, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                    ctx.lineTo(x, y + r);
+                    ctx.quadraticCurveTo(x, y, x + r, y);
+                    ctx.closePath();
+                    ctx.fillStyle = "#22d3ee";
+                    ctx.fill();
+                });
+
+                if (player) {
+                    ctx.beginPath();
+                    ctx.arc(player.x, player.y, player.w / 2, 0, Math.PI * 2);
+                    ctx.fillStyle = "#ffd166";
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(player.x - 5, player.y - 3, 2.6, 0, Math.PI * 2);
+                    ctx.arc(player.x + 5, player.y - 3, 2.6, 0, Math.PI * 2);
+                    ctx.fillStyle = "#0f1226";
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(player.x, player.y + 4, 4.5, 0, Math.PI);
+                    ctx.strokeStyle = "#0f1226";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+
+                if (!running && !busy) {
+                    ctx.fillStyle = "rgba(6, 8, 20, 0.55)";
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = "#f5f7ff";
+                    ctx.font = "bold 24px Segoe UI, Roboto, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText("Tekan untuk mulai", W / 2, H / 2 - 6);
+                    ctx.font = "14px Segoe UI, Roboto, sans-serif";
+                    ctx.fillStyle = "#b8c0dd";
+                    ctx.fillText("Lompat ke platform di atas", W / 2, H / 2 + 22);
+                }
+            }
+
+            function loop() {
+                step();
+                render();
+                requestAnimationFrame(loop);
+            }
+
+            async function finish() {
+                if (busy) return;
+
+                running = false;
+                busy = true;
+
+                var finalScore = score();
+                if (finalScore > best) {
+                    best = finalScore;
+                    bestLbl.textContent = best;
+                    localStorage.setItem("ekantin_jump_best", String(best));
+                }
+
+                EK.sfx("lose");
+                var result = await EK.play("happy_jump", { score: finalScore });
+
+                EK.showResult({
+                    emoji: result.success ? "🏁" : "⏳",
+                    title: "Skor " + finalScore,
+                    message: result.message,
+                    badge: result.success ? "Hadiah dari server" : "Coba lagi nanti",
+                    tone: result.success ? undefined : "err",
+                    onRetry: start
+                });
+
+                if (result.success) {
+                    EK.notifyAndroid(result);
+                }
+
+                EK.hud("happy_jump");
+
+                var remaining = (result.data && result.data.remaining_plays) || 0;
+                if (remaining <= 0) {
+                    EK.toast("Kuota main hari ini habis.");
+                }
+
+                busy = false;
+            }
+
+            function start() {
+                if (busy) return;
+                reset();
+                running = true;
+                EK.sfx("click");
+            }
+
+            function press(direction, state) {
+                keys[direction] = state;
+            }
+
+            ["leftBtn", "rightBtn"].forEach(function (id) {
+                var el = document.getElementById(id);
+                var dir = id === "leftBtn" ? "left" : "right";
+
+                el.addEventListener("pointerdown", function (event) {
+                    event.preventDefault();
+                    press(dir, true);
+                });
+                ["pointerup", "pointerleave", "pointercancel"].forEach(function (type) {
+                    el.addEventListener(type, function () {
+                        press(dir, false);
+                    });
+                });
+            });
+
+            window.addEventListener("keydown", function (event) {
+                if (event.key === "ArrowLeft") press("left", true);
+                if (event.key === "ArrowRight") press("right", true);
+                if (event.key === " ") start();
+            });
+
+            window.addEventListener("keyup", function (event) {
+                if (event.key === "ArrowLeft") press("left", false);
+                if (event.key === "ArrowRight") press("right", false);
+            });
+
+            canvas.addEventListener("pointerdown", function (event) {
+                if (!running) {
+                    start();
+                    return;
+                }
+
+                var rect = canvas.getBoundingClientRect();
+                press(event.clientX - rect.left < rect.width / 2 ? "left" : "right", true);
+            });
+
+            canvas.addEventListener("pointerup", function () {
+                press("left", false);
+                press("right", false);
+            });
+
+            reset();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+
+</html>
